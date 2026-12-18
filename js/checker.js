@@ -4,7 +4,7 @@ import { searchMedia } from './libby.js';
 import { FORMATS, bookCacheKey, buildQuery, buildTitleQuery, pickBest } from './match.js';
 
 const CACHE_PREFIX = 'glc:cache:';
-const CACHE_VERSION = 3; // bump when the cached result shape or matching rules change
+const CACHE_VERSION = 4; // bump when the cached result shape or matching rules change
 export const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
 function cacheKey(library, book) {

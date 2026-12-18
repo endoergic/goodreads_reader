@@ -170,6 +170,12 @@ test('edition words like "Omnibus" are dropped from the query and title comparis
   assert.equal(r.ebook.confidence, 'high');
 });
 
+test('title and subtitle in a different order still match', () => {
+  // Goodreads "Cher: The Memoir, Part One" vs OverDrive title "Cher, Part One" + subtitle "The Memoir".
+  assert.equal(titleSimilarity('Cher: The Memoir, Part One', 'Cher, Part One', 'The Memoir'), 1);
+  assert.ok(titleSimilarity('Dune Messiah', 'Dune', 'Messiah Edition') < 0.92);
+});
+
 test('query uses the main title and author last name', () => {
   assert.equal(buildQuery(dune), 'Dune herbert');
   assert.equal(buildQuery({ title: 'Sapiens: A Brief History', author: 'Yuval Noah Harari' }), 'Sapiens harari');

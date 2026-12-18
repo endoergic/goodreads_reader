@@ -72,7 +72,15 @@ export function similarity(a, b) {
   return max ? 1 - levenshtein(a, b) / max : 0;
 }
 
+/** Same words regardless of order: "Cher: The Memoir, Part One" vs "Cher, Part One: The Memoir". */
+function sameWords(a, b) {
+  return a.split(' ').sort().join(' ') === b.split(' ').sort().join(' ');
+}
+
 export function titleSimilarity(bookTitle, itemTitle, itemSubtitle) {
+  if (itemSubtitle && sameWords(normalizeTitle(stripSeries(bookTitle)), normalizeTitle(`${stripSeries(itemTitle)} ${itemSubtitle}`))) {
+    return 1;
+  }
   const bookKeys = titleKeys(bookTitle);
   const whole = normalizeTitle(stripSeries(itemTitle));
   const itemKeys = titleKeys(itemTitle, itemSubtitle).map((key) => [

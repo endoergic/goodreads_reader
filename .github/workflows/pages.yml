@@ -38,7 +38,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -r index.html styles.css js vendor _site/
+          cp -r index.html export.html styles.css js tools vendor _site/
           rm _site/vendor/package.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

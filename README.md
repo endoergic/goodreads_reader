@@ -28,10 +28,6 @@ holds, estimated wait, and an **Open in Libby** link for each book. Available-no
       `goodreads_library_export.csv`.
 3. **Drop the file** on the page (or tap **Choose file**) and press **Check availability**.
 
-**Checking a friend's list?** Goodreads only exports your own library. [`export.html`](export.html) has a bookmarklet
-that saves any shelf you can see while signed in (for example a friend's Want to Read list) as a CSV in Goodreads'
-export format. It can also convert a saved copy of the shelf page. See [Exporting someone else's shelf](#exporting-someone-elses-shelf).
-
 In the results you can:
 
 - **Sort** by any column (click or press Enter on a column header).
@@ -113,24 +109,6 @@ import { configure } from './libby.js';
 configure({ thunderBase: 'https://your-worker.example.workers.dev', locateBase: 'https://your-worker.example.workers.dev' });
 ```
 
-## Exporting someone else's shelf
-
-Goodreads shows shelf pages (`/review/list/{user}?shelf=…`) only to signed-in visitors, removed shelf RSS feeds, and
-puts its pages behind AWS bot protection. A server can't fetch them, but the signed-in user's own browser can.
-
-- **Bookmarklet** (`export.html`, crawler in `tools/list-export.js`). Clicked on a goodreads.com shelf, it loads the
-  crawler module from this site. The crawler fetches the shelf's pages same-origin with the user's session
-  (`per_page=100`, then follows the `#reviewPagination a[rel=next]` links, 1.5 s apart) and downloads the CSV. The
-  bookmark itself only loads the script, so fixes ship without anyone re-installing it.
-- **Saved page**: the same parser (`js/goodreads-list.js`) reads a page saved with "Save Page As" after scrolling
-  to the end, using `og:url` to tell which user and shelf it is.
-
-The parser reads the row cells (`td.field.title|author|isbn|isbn13|num_pages|avg_rating|date_pub|date_pub_edition|date_added|format`).
-They're in the HTML even when the list view hides those columns. The CSV uses the official export's columns and
-quoting, so Shelf Check and other tools that read Goodreads exports accept it. This depends on Goodreads' page
-markup and will break when that changes. It also scrapes pages, which Goodreads' terms don't allow, so it only
-reads shelves the user can already see.
-
 ## Development
 
 ```sh
@@ -145,6 +123,17 @@ npm test       # node --test: CSV parsing and matching
 `.github/workflows/pages.yml` runs the tests and publishes the site to GitHub Pages on every push to `main`.
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-## Not affiliated
+## Disclaimer
 
-Not affiliated with Goodreads, Amazon, OverDrive, Libby, or Bookshop.org.
+Shelf Check is an unofficial, free tool, provided **as is, without warranty of any kind** (see [LICENSE](LICENSE)).
+
+- Availability, holds and wait times come from OverDrive's public catalog service, which is undocumented and can
+  change or stop working at any time. Results can be out of date or matched to the wrong edition. Check in Libby
+  before relying on them.
+- It only reads the Goodreads export file you give it. It doesn't access your Goodreads account or anyone else's.
+- Not affiliated with, endorsed by, or sponsored by Goodreads, Amazon, OverDrive, Libby, or Bookshop.org. Their names
+  are used only to describe what the tool works with.
+
+## License
+
+[MIT](LICENSE) © 2026 endoergic. PapaParse is MIT-licensed by its authors ([vendor/papaparse.LICENSE](vendor/papaparse.LICENSE)).

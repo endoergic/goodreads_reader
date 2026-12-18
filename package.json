@@ -2,6 +2,7 @@
   "name": "shelf-check",
   "private": true,
   "description": "Check which Goodreads Want to Read books are available on Libby. Static site, no build step.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "node --test",

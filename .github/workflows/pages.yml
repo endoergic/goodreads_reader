@@ -23,16 +23,12 @@ jobs:
           node-version: 22
       - run: npm test
 
-  deploy:
+  # Upload and deploy run as separate jobs (GitHub's Pages template layout): deploy-pages in the same job
+  # as the upload can query the artifact list before the new artifact shows up and fail with "0 artifacts".
+  build:
     if: github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Collect site files
@@ -44,5 +40,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

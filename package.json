@@ -1,0 +1,10 @@
+{
+  "name": "shelf-check",
+  "private": true,
+  "description": "Check which Goodreads Want to Read books are available on Libby. Static site, no build step.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}

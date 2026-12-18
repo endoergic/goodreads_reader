@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shelf Check: your Goodreads Want to Read list on Libby</title>
+    <meta
+      name="description"
+      content="See which books on your Goodreads Want to Read shelf are available from your library on Libby right now. Free, private, runs in your browser."
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="vendor/papaparse.min.js" defer></script>
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#results">Skip to results</a>
+    <header class="site-header">
+      <h1>Shelf Check</h1>
+      <p class="lede">
+        Find out which books on your Goodreads <strong>Want to Read</strong> shelf you can borrow from your library on
+        Libby right now.
+      </p>
+      <p class="privacy" id="privacy">
+        <strong>Private by design.</strong> Your Goodreads file is read inside this browser tab and is never uploaded.
+        The only thing sent over the internet is each book's title and author, to OverDrive (the company behind Libby),
+        to search your library's catalog. No accounts, no tracking.
+      </p>
+    </header>
+
+    <main>
+      <section class="step" aria-labelledby="step-library-heading">
+        <h2 id="step-library-heading"><span class="step-num" aria-hidden="true">1</span> Choose your library</h2>
+
+        <div id="library-selected" class="selected-library" hidden>
+          <p>Checking at: <strong id="library-name"></strong></p>
+          <button type="button" id="library-change" class="secondary">Change library</button>
+        </div>
+
+        <div id="library-picker">
+          <form id="library-form" role="search">
+            <label for="library-query">Library name, city, or zip code</label>
+            <div class="inline-field">
+              <input id="library-query" type="search" autocomplete="off" required placeholder="e.g. Seattle or 90012" />
+              <button type="submit">Search</button>
+            </div>
+          </form>
+          <p id="library-status" class="status" role="status" aria-live="polite"></p>
+          <ul id="library-results" class="library-results"></ul>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="step-file-heading">
+        <h2 id="step-file-heading"><span class="step-num" aria-hidden="true">2</span> Add your Goodreads export</h2>
+
+        <details class="howto">
+          <summary>How do I get my Goodreads export?</summary>
+          <ol>
+            <li>
+              On a computer or in your phone's web browser (the Goodreads app can't do this), open
+              <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">
+                Goodreads → My Books → Import and export</a
+              >.
+            </li>
+            <li>Click <strong>Export Library</strong> at the top of the page.</li>
+            <li>
+              Wait a moment, then click the <strong>Your export from …</strong> link that appears to download
+              <code>goodreads_library_export.csv</code>.
+            </li>
+            <li>Drop that file below, or tap <strong>Choose file</strong>.</li>
+          </ol>
+        </details>
+
+        <div id="dropzone" class="dropzone">
+          <p>Drag your <code>goodreads_library_export.csv</code> here, or</p>
+          <label class="button" for="file-input">Choose file</label>
+          <input id="file-input" class="visually-hidden" type="file" accept=".csv,text/csv" />
+        </div>
+        <p id="file-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="step" aria-labelledby="step-check-heading">
+        <h2 id="step-check-heading"><span class="step-num" aria-hidden="true">3</span> Check availability</h2>
+        <div class="actions">
+          <button type="button" id="check-button" disabled>Check availability</button>
+          <button type="button" id="cancel-button" class="secondary" hidden>Stop</button>
+        </div>
+        <div id="progress-wrap" class="progress-wrap" hidden>
+          <progress id="progress" value="0" max="1" aria-labelledby="progress-status"></progress>
+          <p id="progress-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="results" class="results" aria-labelledby="results-heading" tabindex="-1" hidden>
+        <h2 id="results-heading">Your Want to Read list at <span id="results-library"></span></h2>
+        <p id="summary" class="summary"></p>
+
+        <div class="toolbar">
+          <fieldset class="filters">
+            <legend>Show</legend>
+            <label><input type="radio" name="filter" value="all" checked /> All <span data-count="all"></span></label>
+            <label
+              ><input type="radio" name="filter" value="available" /> Available now
+              <span data-count="available"></span
+            ></label>
+            <label
+              ><input type="radio" name="filter" value="ebook" /> Ebooks <span data-count="ebook"></span
+            ></label>
+            <label
+              ><input type="radio" name="filter" value="audiobook" /> Audiobooks
+              <span data-count="audiobook"></span
+            ></label>
+            <label
+              ><input type="radio" name="filter" value="missing" /> Not at this library
+              <span data-count="missing"></span
+            ></label>
+          </fieldset>
+          <div class="toolbar-actions">
+            <button type="button" id="export-button" class="secondary">Download CSV of shown books</button>
+            <button type="button" id="clear-cache-button" class="link-button">Refresh (clear saved results)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="results-table">
+            <caption class="visually-hidden">
+              Want to Read books and their Libby availability. Column headers are buttons that sort the table.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" data-sort="title"><button type="button">Title</button></th>
+                <th scope="col" data-sort="author"><button type="button">Author</button></th>
+                <th scope="col" data-sort="ebook"><button type="button">Ebook</button></th>
+                <th scope="col" data-sort="audiobook"><button type="button">Audiobook</button></th>
+                <th scope="col" data-sort="wait" aria-sort="ascending"><button type="button">Holds / est. wait</button></th>
+                <th scope="col" data-sort="match"><button type="button">Match</button></th>
+                <th scope="col">Links</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+        <p id="empty-filter" class="status" hidden>No books match this filter.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Not affiliated with Goodreads, OverDrive, Libby, or Bookshop.org. Availability comes from OverDrive and can lag
+        a few minutes behind Libby. Wait times are OverDrive's estimates.
+        <a href="https://github.com/endoergic/goodreads_reader">Source code</a>
+      </p>
+    </footer>
+  </body>
+</html>

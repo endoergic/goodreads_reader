@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+_site/
+# Personal Goodreads exports: keep them out of the repo.
+goodreads_library_export*.csv
+!sample/goodreads_library_export_sample.csv

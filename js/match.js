@@ -5,6 +5,7 @@ export const FORMATS = ['ebook', 'audiobook'];
 export const CONFIDENCE_RANK = { high: 3, medium: 2, low: 1 };
 
 const NAME_SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv', 'phd', 'md']);
+const NAME_PREFIXES = new Set(['dr', 'rabbi', 'rev', 'reverend', 'pastor', 'sir', 'dame', 'fr', 'father', 'prof', 'mr', 'mrs', 'ms']);
 
 /** Lowercase, strip accents and punctuation, collapse whitespace. Keeps letters of any script. */
 export function normalizeText(s) {
@@ -27,9 +28,13 @@ function stripSeries(title) {
   return String(title ?? '').replace(/\s*[([][^)\]]*[)\]]/g, '').trim();
 }
 
-/** Main title without subtitle: cut at ":" / ";" / " - " / ", or ". */
+// Packaging words that are not part of the work's title ("Wool Omnibus" is "Wool" on OverDrive).
+const EDITION_SUFFIX =
+  /\s+(omnibus|box(ed)? set|(the )?(complete|deluxe|special|expanded|illustrated|collector'?s|\d+(st|nd|rd|th) anniversary|anniversary) edition)$/i;
+
+/** Main title without subtitle or edition words: cut at ":" / ";" / " - " / ", or ". */
 function mainTitle(title) {
-  return stripSeries(title).split(/[:;]|\s[-–—]\s|,\s*or,?\s/i)[0].trim();
+  return stripSeries(title).split(/[:;]|\s[-–—]\s|,\s*or,?\s/i)[0].trim().replace(EDITION_SUFFIX, '');
 }
 
 /** Normalized forms of a title worth comparing (full, without series, without subtitle). */
@@ -80,9 +85,16 @@ export function titleSimilarity(bookTitle, itemTitle, itemSubtitle) {
 }
 
 function nameTokens(name) {
-  return normalizeText(name)
+  const tokens = normalizeText(name)
     .split(' ')
     .filter((t) => t && !NAME_SUFFIXES.has(t));
+  while (tokens.length > 1 && NAME_PREFIXES.has(tokens[0])) tokens.shift();
+  return tokens;
+}
+
+/** OverDrive sometimes packs several people into one creator name: "Seth C. Clow and Thorben Porche Godin". */
+function splitPeople(name) {
+  return String(name).split(/\s+and\s+|\s*&\s*|\s*,\s*|\s*;\s*/i).filter(Boolean);
 }
 
 /** Last name from "First M. Last Jr." → "last". */
@@ -106,7 +118,9 @@ function samePerson(goodreadsName, creatorName) {
 
 /** 1 if the primary author is among the item's creators, 0.8 for an additional author, else 0. */
 export function authorScore(book, item) {
-  const creators = [item.firstCreatorName, ...(item.creators ?? []).map((c) => c.name)].filter(Boolean);
+  const creators = [item.firstCreatorName, ...(item.creators ?? []).map((c) => c.name)]
+    .filter(Boolean)
+    .flatMap(splitPeople);
   if (book.author && creators.some((c) => samePerson(book.author, c))) return 1;
   if ((book.additionalAuthors ?? []).some((a) => creators.some((c) => samePerson(a, c)))) return 0.8;
   return 0;
@@ -120,6 +134,15 @@ function isGraphic(item) {
 
 function bookIsGraphic(book) {
   return /graphic novel|comic|manga|\bvol(ume)?\.?\s*\d/i.test(`${book.title} ${book.binding ?? ''}`);
+}
+
+/**
+ * Does the library actually have it? OverDrive keeps records with `isOwned: true` but `ownedCopies: 0`
+ * (expired licenses). "Always available" titles report `ownedCopies: null`.
+ */
+function isHeld(item) {
+  if (item.isOwned === false) return false;
+  return item.availabilityType === 'always' || item.ownedCopies !== 0;
 }
 
 function speaksLanguage(item, language) {
@@ -197,7 +220,7 @@ export function pickBest(book, items, { language } = {}) {
   for (const format of FORMATS) {
     const candidates = [];
     for (const item of items) {
-      if (item.type?.id !== format || item.isOwned === false) continue;
+      if (item.type?.id !== format || !isHeld(item)) continue;
       const score = scoreItem(book, item, language);
       if (!score) continue;
       const langMatch = speaksLanguage(item, language) ? 1 : 0;

@@ -139,6 +139,37 @@ test('author names match across initials spacing and name order', () => {
   assert.equal(pickBest(liu, [tbp]).ebook.confidence, 'high');
 });
 
+test('several people packed into one creator name are split before comparing authors', () => {
+  // Real LAPL audiobook returned for "Tribes: We Need You to Lead Us" by Seth Godin.
+  const book = { title: 'Tribes: We Need You to Lead Us', author: 'Seth Godin', additionalAuthors: [], isbn: '', isbn13: '' };
+  const other = item({
+    title: 'Tribes',
+    subtitle: 'The Ultimate Guide to Create a Following for Your Business Using Social Media',
+    firstCreatorName: 'Seth C. Clow and Thorben Porche Godin',
+    creators: [{ name: 'Seth C. Clow and Thorben Porche Godin' }],
+  });
+  assert.equal(pickBest(book, [other]).ebook.confidence, 'low');
+});
+
+test('honorifics do not break author matching', () => {
+  const book = { title: 'Thou Shall Prosper', author: 'Rabbi Daniel Lapin', additionalAuthors: [], isbn: '', isbn13: '' };
+  const r = pickBest(book, [item({ title: 'Thou Shall Prosper', firstCreatorName: 'Daniel Lapin', creators: [{ name: 'Daniel Lapin' }] })]);
+  assert.equal(r.ebook.confidence, 'high');
+});
+
+test('records with zero licensed copies count as not at the library; always-available ones count', () => {
+  assert.equal(pickBest(dune, [item({ ownedCopies: 0, estimatedWaitDays: null })]).ebook, null);
+  const always = item({ availabilityType: 'always', ownedCopies: null, availableCopies: null, isAvailable: true });
+  assert.equal(pickBest(dune, [always]).ebook.isAvailable, true);
+});
+
+test('edition words like "Omnibus" are dropped from the query and title comparison', () => {
+  const wool = { title: 'Wool Omnibus (Silo, #1)', author: 'Hugh Howey', additionalAuthors: [], isbn: '', isbn13: '' };
+  assert.equal(buildQuery(wool), 'Wool howey');
+  const r = pickBest(wool, [item({ title: 'Wool', firstCreatorName: 'Hugh Howey', creators: [{ name: 'Hugh Howey' }] })]);
+  assert.equal(r.ebook.confidence, 'high');
+});
+
 test('query uses the main title and author last name', () => {
   assert.equal(buildQuery(dune), 'Dune herbert');
   assert.equal(buildQuery({ title: 'Sapiens: A Brief History', author: 'Yuval Noah Harari' }), 'Sapiens harari');

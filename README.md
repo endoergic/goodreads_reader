@@ -79,11 +79,13 @@ Fields used from each media item: `type.id` (`ebook` / `audiobook`), `isAvailabl
 
 Libby editions rarely share the print ISBN, so each book is searched by **main title + author last name**.
 
-- Titles are compared after removing series info like `(Dune, #1)`, subtitles, leading articles, accents, and
-  punctuation.
+- Titles are compared after removing series info like `(Dune, #1)`, subtitles, edition words ("Omnibus",
+  "Deluxe Edition"), leading articles, accents, and punctuation.
 - An author matches when the last name is among the creators and the first initial agrees (so Brian Herbert isn't
-  Frank Herbert), or when the full name appears in either order (Liu Cixin / Cixin Liu). Goodreads "Additional
-  Authors" count too.
+  Frank Herbert), or when the full name appears in either order (Liu Cixin / Cixin Liu). Honorifics ("Rabbi",
+  "Dr.") are ignored, creator names that list several people are split up, and Goodreads "Additional Authors" count
+  too.
+- Catalog records with zero licensed copies count as "not at library".
 - An ISBN match is a tiebreaker that also raises confidence.
 - Among equal matches the app prefers your library's language, then prose over graphic-novel adaptations (unless the
   Goodreads book looks like a comic), then whichever copy is available or has the shortest wait.
